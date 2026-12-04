@@ -27,7 +27,7 @@
 - Styling: UnoCSS
 - Content: Astro Content Collections
 - Search: astro-pagefind / Pagefind
-- Deploy: Cloudflare Workers Builds (auto rebuild on push)
+- Deploy: Cloudflare Workers Builds (build + `wrangler deploy` on push)
 
 ## Project Structure
 
@@ -93,6 +93,7 @@ bun run preview
 | `bun run format:check` | Check formatting                           |
 | `bun run publish`      | Publish posts from an Obsidian vault       |
 | `bun run publish:dry`  | Dry-run the Obsidian publish flow          |
+| `bun run deploy`       | Deploy `dist/` with Wrangler               |
 
 ## Writing Posts
 
@@ -162,9 +163,16 @@ to the repository. There is no local deploy step:
 git push origin trunk
 ```
 
-Cloudflare runs `bun run build` and publishes `dist/`. `wrangler.jsonc` only
-declares the Worker name and static assets directory — it is not invoked from
-the command line.
+Cloudflare runs two commands in its CI container:
+
+- Build command: `pnpm run build` — builds `dist/` and runs font subsetting.
+- Deploy command: `pnpm run deploy` — runs `wrangler deploy`, which uploads
+  `dist/` as the Worker's static assets.
+
+Both commands come from `package.json`, so the `deploy` script must stay in
+place. `wrangler.jsonc` declares the Worker name, compatibility date, and the
+assets directory. The deploy command authenticates with the Workers Builds
+API token.
 
 Caching rules are defined in `public/_headers`, and redirects are defined in
 `public/_redirects`.
